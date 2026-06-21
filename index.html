@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>风筝俱乐部管理系统</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; background: linear-gradient(135deg, #87CEEB 0%, #E0F6FF 50%, #98D8AA 100%); min-height: 100vh; padding: 20px; color: #333; }
+.container { max-width: 1280px; margin: 0 auto; }
+h1 { text-align: center; color: #2C5530; margin-bottom: 8px; font-size: 32px; text-shadow: 2px 2px 4px rgba(255,255,255,0.6); }
+.subtitle { text-align: center; color: #4A7C59; margin-bottom: 28px; font-size: 14px; }
+.tabs { display: flex; gap: 8px; margin-bottom: 24px; background: rgba(255,255,255,0.7); padding: 8px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); overflow-x: auto; }
+.tab { padding: 12px 22px; border: none; background: transparent; cursor: pointer; border-radius: 10px; font-size: 15px; color: #555; white-space: nowrap; transition: all 0.3s; font-weight: 500; }
+.tab:hover { background: rgba(44, 85, 48, 0.08); color: #2C5530; }
+.tab.active { background: linear-gradient(135deg, #2C5530, #4A7C59); color: white; box-shadow: 0 4px 10px rgba(44, 85, 48, 0.3); }
+.panel { display: none; background: rgba(255,255,255,0.92); border-radius: 16px; padding: 28px; box-shadow: 0 8px 32px rgba(0,0,0,0.1); }
+.panel.active { display: block; }
+.panel h2 { color: #2C5530; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 3px solid #4A7C59; display: inline-block; }
+.grid { display: grid; grid-template-columns: 380px 1fr; gap: 28px; }
+@media (max-width: 960px) { .grid { grid-template-columns: 1fr; } }
+.form-card { background: #F6FAF4; padding: 22px; border-radius: 12px; border: 1px solid #D0E7C7; }
+.form-card h3 { color: #4A7C59; margin-bottom: 16px; font-size: 17px; }
+.form-group { margin-bottom: 14px; }
+.form-group label { display: block; margin-bottom: 6px; color: #555; font-size: 14px; font-weight: 500; }
+.form-group input, .form-group select { width: 100%; padding: 10px 12px; border: 1.5px solid #D0E7C7; border-radius: 8px; font-size: 14px; outline: none; transition: border 0.2s; background: white; }
+.form-group input:focus, .form-group select:focus { border-color: #4A7C59; box-shadow: 0 0 0 3px rgba(74, 124, 89, 0.15); }
+.btn { padding: 10px 22px; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; transition: all 0.2s; }
+.btn-primary { background: linear-gradient(135deg, #2C5530, #4A7C59); color: white; }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(44, 85, 48, 0.35); }
+.btn-danger { background: linear-gradient(135deg, #C0392B, #E74C3C); color: white; padding: 6px 14px; font-size: 12px; }
+.btn-danger:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(192, 57, 43, 0.35); }
+.btn-sm { padding: 6px 14px; font-size: 12px; }
+.btn-warning { background: linear-gradient(135deg, #E67E22, #F39C12); color: white; padding: 6px 14px; font-size: 12px; }
+.btn-warning:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(230, 126, 34, 0.35); }
+.btn-info { background: linear-gradient(135deg, #2980B9, #3498DB); color: white; padding: 6px 14px; font-size: 12px; }
+.btn-info:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(41, 128, 185, 0.35); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { background: linear-gradient(135deg, #2C5530, #4A7C59); color: white; padding: 12px 10px; text-align: left; font-weight: 500; }
+th:first-child { border-radius: 10px 0 0 0; }
+th:last-child { border-radius: 0 10px 0 0; }
+td { padding: 12px 10px; border-bottom: 1px solid #EAF4E5; }
+tr:hover { background: #F6FAF4; }
+tr:last-child td:first-child { border-radius: 0 0 0 10px; }
+tr:last-child td:last-child { border-radius: 0 0 10px 0; }
+.tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+.tag-green { background: #D5F5E3; color: #1E8449; }
+.tag-blue { background: #D6EAF8; color: #1F618D; }
+.tag-orange { background: #FDEBD0; color: #AF601A; }
+.tag-red { background: #FADBD8; color: #922B21; }
+.tag-purple { background: #EBDEF0; color: #6C3483; }
+.tag-gray { background: #EAECEE; color: #566573; }
+.empty { text-align: center; padding: 50px; color: #999; font-size: 15px; }
+.toast { position: fixed; top: 24px; right: 24px; padding: 14px 24px; border-radius: 10px; color: white; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); z-index: 9999; animation: slideIn 0.3s ease; }
+.toast.success { background: linear-gradient(135deg, #27AE60, #2ECC71); }
+.toast.error { background: linear-gradient(135deg, #C0392B, #E74C3C); }
+@keyframes slideIn { from { transform: translateX(400px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+.stat-card { background: linear-gradient(135deg, #F0F9EC, #E8F6E0); padding: 20px; border-radius: 12px; border-left: 4px solid #4A7C59; }
+.stat-card.blue { background: linear-gradient(135deg, #EBF5FB, #D6EAF8); border-left-color: #2980B9; }
+.stat-card.orange { background: linear-gradient(135deg, #FEF5E7, #FDEBD0); border-left-color: #E67E22; }
+.stat-card.purple { background: linear-gradient(135deg, #F5EEF8, #EBDEF0); border-left-color: #8E44AD; }
+.stat-card.red { background: linear-gradient(135deg, #FDEDEC, #FADBD8); border-left-color: #E74C3C; }
+.stat-label { color: #666; font-size: 13px; margin-bottom: 6px; }
+.stat-value { font-size: 28px; font-weight: 700; color: #2C5530; }
+.stat-unit { font-size: 14px; color: #666; font-weight: normal; margin-left: 4px; }
+.activity-card { background: #F6FAF4; padding: 18px; border-radius: 12px; border: 1px solid #D0E7C7; margin-bottom: 16px; }
+.activity-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.activity-card-title { font-size: 17px; font-weight: 600; color: #2C5530; }
+.activity-card-meta { color: #666; font-size: 13px; line-height: 1.9; }
+.activity-card-meta span { display: inline-block; margin-right: 18px; }
+.activity-card-actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.bar-chart { background: #F6FAF4; padding: 22px; border-radius: 12px; border: 1px solid #D0E7C7; margin-top: 20px; }
+.bar-chart h3 { color: #2C5530; margin-bottom: 18px; }
+.bar-row { display: flex; align-items: center; margin-bottom: 14px; gap: 14px; }
+.bar-label { width: 90px; font-size: 14px; color: #555; font-weight: 500; }
+.bar-track { flex: 1; height: 26px; background: #E8F6E0; border-radius: 13px; overflow: hidden; }
+.bar-fill { height: 100%; background: linear-gradient(90deg, #4A7C59, #7DCEA0); border-radius: 13px; display: flex; align-items: center; justify-content: flex-end; padding-right: 12px; color: white; font-size: 13px; font-weight: 600; transition: width 0.6s ease; }
+.monthly-card { background: linear-gradient(135deg, #E8F6F3, #D1F2EB); padding: 24px; border-radius: 14px; border: 1px solid #A3E4D7; margin-bottom: 24px; }
+.monthly-card h3 { color: #117A65; margin-bottom: 16px; font-size: 18px; }
+.detail-section { margin-top: 20px; padding-top: 20px; border-top: 2px dashed #D0E7C7; }
+.detail-section h4 { color: #4A7C59; margin-bottom: 12px; font-size: 15px; }
+.modal-backdrop { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 1000; padding: 20px; }
+.modal-backdrop.active { display: flex; }
+.modal { background: white; border-radius: 14px; padding: 28px; max-width: 460px; width: 100%; box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: modalIn 0.3s ease; }
+@keyframes modalIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.modal h3 { color: #2C5530; margin-bottom: 20px; }
+.modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+.btn-gray { background: #BDC3C7; color: white; }
+.btn-gray:hover { background: #95A5A6; }
+.summary-box { background: linear-gradient(135deg, #FEF9E7, #FCF3CF); padding: 20px; border-radius: 12px; border: 1px solid #F9E79F; margin-bottom: 16px; }
+.summary-item { display: flex; justify-content: space-between; padding: 6px 0; }
+.summary-item-label { color: #7D6608; font-size: 14px; }
+.summary-item-value { font-weight: 700; color: #B7950B; font-size: 15px; }
+.actions-cell { display: flex; gap: 6px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🪁 风筝俱乐部管理系统</h1>
+  <p class="subtitle">风筝档案 · 活动管理 · 报名系统 · 飞行记录</p>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="kites">风筝档案</button>
+    <button class="tab" data-tab="activities">活动管理</button>
+    <button class="tab" data-tab="register">活动报名</button>
+    <button class="tab" data-tab="flights">飞行记录</button>
+    <button class="tab" data-tab="stats">数据统计</button>
+  </div>
+
+  <!-- 风筝档案 -->
+  <div class="panel active" id="panel-kites">
+    <h2>风筝档案管理</h2>
+    <div class="grid">
+      <div class="form-card">
+        <h3>➕ 新增风筝</h3>
+        <div class="form-group">
+          <label>风筝名称</label>
+          <input type="text" id="kite-name" placeholder="如：蓝天白云飘带风筝">
+        </div>
+        <div class="form-group">
+          <label>风筝类型</label>
+          <select id="kite-type">
+            <option value="软体">软体</option>
+            <option value="硬体">硬体</option>
+            <option value="三角">三角</option>
+            <option value="串式">串式</option>
+            <option value="特型">特型</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>翼展（cm）</label>
+          <input type="number" id="kite-wingspan" min="1" placeholder="正整数">
+        </div>
+        <div class="form-group">
+          <label>所属会员姓名</label>
+          <input type="text" id="kite-member-name" placeholder="姓名">
+        </div>
+        <div class="form-group">
+          <label>所属会员手机</label>
+          <input type="text" id="kite-member-phone" placeholder="手机号">
+        </div>
+        <button class="btn btn-primary" onclick="addKite()">提交档案</button>
+      </div>
+      <div>
+        <h3 style="color:#4A7C59;margin-bottom:16px;font-size:17px;">📋 风筝列表</h3>
+        <div id="kites-table-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 活动管理 -->
+  <div class="panel" id="panel-activities">
+    <h2>放飞活动管理</h2>
+    <div class="grid">
+      <div class="form-card">
+        <h3>➕ 新增活动</h3>
+        <div class="form-group">
+          <label>活动名称</label>
+          <input type="text" id="act-name" placeholder="如：周末公园休闲放飞">
+        </div>
+        <div class="form-group">
+          <label>活动日期</label>
+          <input type="date" id="act-date">
+        </div>
+        <div class="form-group">
+          <label>场地</label>
+          <input type="text" id="act-venue" placeholder="如：滨江公园大草坪">
+        </div>
+        <div class="form-group">
+          <label>活动类型</label>
+          <select id="act-type">
+            <option value="休闲放飞">休闲放飞</option>
+            <option value="比赛">比赛</option>
+            <option value="表演">表演</option>
+            <option value="亲子体验">亲子体验</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>最大参与人数</label>
+          <input type="number" id="act-max" min="1" placeholder="正整数">
+        </div>
+        <button class="btn btn-primary" onclick="addActivity()">创建活动</button>
+      </div>
+      <div>
+        <h3 style="color:#4A7C59;margin-bottom:16px;font-size:17px;">📅 活动列表</h3>
+        <div id="activities-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 活动报名 -->
+  <div class="panel" id="panel-register">
+    <h2>活动报名</h2>
+    <div class="grid">
+      <div class="form-card">
+        <h3>📝 立即报名</h3>
+        <div class="form-group">
+          <label>选择活动</label>
+          <select id="reg-activity"></select>
+        </div>
+        <div class="form-group">
+          <label>会员姓名</label>
+          <input type="text" id="reg-name" placeholder="姓名">
+        </div>
+        <div class="form-group">
+          <label>会员手机</label>
+          <input type="text" id="reg-phone" placeholder="手机号">
+        </div>
+        <button class="btn btn-primary" onclick="doRegister()">提交报名</button>
+      </div>
+      <div>
+        <h3 style="color:#4A7C59;margin-bottom:16px;font-size:17px;">📋 报名记录</h3>
+        <div id="registrations-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 飞行记录 -->
+  <div class="panel" id="panel-flights">
+    <h2>飞行记录管理</h2>
+    <div class="grid">
+      <div class="form-card">
+        <h3>✈️ 录入飞行记录</h3>
+        <div class="form-group">
+          <label>选择活动</label>
+          <select id="fr-activity" onchange="refreshKiteSelect()"></select>
+        </div>
+        <div class="form-group">
+          <label>会员姓名</label>
+          <input type="text" id="fr-member-name" placeholder="姓名（必须已报名）" oninput="refreshKiteSelect()">
+        </div>
+        <div class="form-group">
+          <label>会员手机</label>
+          <input type="text" id="fr-member-phone" placeholder="手机号" oninput="refreshKiteSelect()">
+        </div>
+        <div class="form-group">
+          <label>使用风筝</label>
+          <select id="fr-kite"></select>
+        </div>
+        <div class="form-group">
+          <label>最高高度（米）</label>
+          <input type="number" id="fr-height" min="1" placeholder="正整数">
+        </div>
+        <div class="form-group">
+          <label>飞行时长（分钟）</label>
+          <input type="number" id="fr-duration" min="1" placeholder="正整数">
+        </div>
+        <button class="btn btn-primary" onclick="addFlightRecord()">提交记录</button>
+      </div>
+      <div>
+        <h3 style="color:#4A7C59;margin-bottom:16px;font-size:17px;">🧾 飞行记录列表</h3>
+        <div id="flights-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 数据统计 -->
+  <div class="panel" id="panel-stats">
+    <h2>数据统计</h2>
+    <div class="monthly-card">
+      <h3>📊 本月各活动类型举办次数</h3>
+      <div id="monthly-bars"></div>
+    </div>
+
+    <div class="stat-grid" id="overview-stats"></div>
+
+    <div class="detail-section">
+      <h4>📋 活动飞行记录汇总（按活动）</h4>
+      <div style="margin-bottom:12px;">
+        <select id="summary-activity" onchange="showSummary()" style="padding:8px 12px;border-radius:8px;border:1.5px solid #D0E7C7;font-size:14px;"></select>
+      </div>
+      <div id="summary-result"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 模态框：状态修改 -->
+<div class="modal-backdrop" id="status-modal">
+  <div class="modal">
+    <h3>修改活动状态</h3>
+    <div class="form-group">
+      <label>活动名称</label>
+      <input type="text" id="status-act-name" readonly style="background:#f5f5f5;">
+    </div>
+    <div class="form-group">
+      <label>新状态</label>
+      <select id="status-act-status">
+        <option value="报名中">报名中</option>
+        <option value="已结束">已结束</option>
+        <option value="已取消">已取消</option>
+      </select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-gray" onclick="closeModal('status-modal')">取消</button>
+      <button class="btn btn-primary" onclick="confirmStatus()">确认修改</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+let allKites = [];
+let allActivities = [];
+let allRegistrations = [];
+let allFlights = [];
+let currentStatusId = null;
+
+function toast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+async function fetchJSON(url, options = {}) {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options
+  });
+  return await res.json();
+}
+
+function kiteTypeTag(t) {
+  const map = { '软体': 'tag-blue', '硬体': 'tag-green', '三角': 'tag-orange', '串式': 'tag-purple', '特型': 'tag-red' };
+  return `<span class="tag ${map[t] || 'tag-gray'}">${t}</span>`;
+}
+function activityTypeTag(t) {
+  const map = { '休闲放飞': 'tag-green', '比赛': 'tag-red', '表演': 'tag-purple', '亲子体验': 'tag-orange' };
+  return `<span class="tag ${map[t] || 'tag-gray'}">${t}</span>`;
+}
+function statusTag(s) {
+  const map = { '报名中': 'tag-green', '已结束': 'tag-gray', '已取消': 'tag-red' };
+  return `<span class="tag ${map[s] || 'tag-gray'}">${s}</span>`;
+}
+
+/* Tab 切换 */
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'stats') loadStats();
+    if (btn.dataset.tab === 'register') loadRegisterSelects();
+    if (btn.dataset.tab === 'flights') loadFlightSelects();
+  });
+});
+
+/* 风筝档案 */
+async function loadKites() {
+  const r = await fetchJSON(API + '/kites');
+  if (r.ok) {
+    allKites = r.data;
+    renderKites();
+  }
+}
+function renderKites() {
+  const wrap = document.getElementById('kites-table-wrap');
+  if (!allKites.length) { wrap.innerHTML = '<div class="empty">暂无风筝档案</div>'; return; }
+  wrap.innerHTML = `<table>
+    <thead><tr><th>ID</th><th>名称</th><th>类型</th><th>翼展</th><th>所属会员</th><th>手机</th><th>操作</th></tr></thead>
+    <tbody>${allKites.map(k => `
+      <tr>
+        <td>#${k.id}</td>
+        <td><b>${k.name}</b></td>
+        <td>${kiteTypeTag(k.kite_type)}</td>
+        <td>${k.wingspan} cm</td>
+        <td>${k.member_name}</td>
+        <td>${k.member_phone}</td>
+        <td><button class="btn btn-danger" onclick="deleteKite(${k.id})">删除</button></td>
+      </tr>`).join('')}
+    </tbody></table>`;
+}
+async function addKite() {
+  const name = document.getElementById('kite-name').value.trim();
+  const kite_type = document.getElementById('kite-type').value;
+  const wingspan = parseInt(document.getElementById('kite-wingspan').value);
+  const member_name = document.getElementById('kite-member-name').value.trim();
+  const member_phone = document.getElementById('kite-member-phone').value.trim();
+  if (!name) return toast('请输入风筝名称', 'error');
+  if (!wingspan || wingspan <= 0) return toast('翼展必须是正整数', 'error');
+  if (!member_name || !member_phone) return toast('请填写会员信息', 'error');
+  const r = await fetchJSON(API + '/kites', { method: 'POST', body: JSON.stringify({ name, kite_type, wingspan, member_name, member_phone }) });
+  if (r.ok) { toast('风筝档案创建成功'); document.getElementById('kite-name').value = ''; document.getElementById('kite-wingspan').value = ''; document.getElementById('kite-member-name').value = ''; document.getElementById('kite-member-phone').value = ''; loadKites(); }
+  else toast(r.error, 'error');
+}
+async function deleteKite(id) {
+  if (!confirm('确认删除该风筝档案？')) return;
+  const r = await fetchJSON(API + `/kites?id=${id}`, { method: 'DELETE' });
+  if (r.ok) { toast('删除成功'); loadKites(); loadFlightSelects(); } else toast(r.error, 'error');
+}
+
+/* 活动管理 */
+async function loadActivities() {
+  const r = await fetchJSON(API + '/activities');
+  if (r.ok) { allActivities = r.data; renderActivities(); }
+}
+async function getRegCount(activityId) {
+  const regs = allRegistrations.filter(x => x.activity_id === activityId);
+  return regs.length;
+}
+function renderActivities() {
+  const wrap = document.getElementById('activities-wrap');
+  if (!allActivities.length) { wrap.innerHTML = '<div class="empty">暂无活动</div>'; return; }
+  wrap.innerHTML = allActivities.map(async a => {}).join('');
+  (async () => {
+    await loadRegistrations();
+    wrap.innerHTML = allActivities.map(a => {
+      const regCount = allRegistrations.filter(r => r.activity_id === a.id).length;
+      const progress = Math.min(100, (regCount / a.max_participants) * 100);
+      return `<div class="activity-card">
+        <div class="activity-card-header">
+          <div>
+            <div class="activity-card-title">${a.name} ${statusTag(a.status)}</div>
+            <div class="activity-card-meta" style="margin-top:6px;">${activityTypeTag(a.activity_type)} <span style="margin-left:10px;">🗓️ ${a.activity_date}</span></div>
+          </div>
+        </div>
+        <div class="activity-card-meta">
+          <span>📍 场地：${a.venue}</span>
+          <span>👥 报名进度：<b style="color:#2C5530;">${regCount}</b> / ${a.max_participants} 人</span>
+        </div>
+        <div style="height:8px;background:#E8F6E0;border-radius:4px;margin:10px 0;overflow:hidden;">
+          <div style="width:${progress}%;height:100%;background:linear-gradient(90deg,#4A7C59,#7DCEA0);border-radius:4px;transition:width 0.4s;"></div>
+        </div>
+        <div class="activity-card-actions">
+          <button class="btn btn-warning btn-sm" onclick="openStatusModal(${a.id}, '${a.name}', '${a.status}')">修改状态</button>
+          <button class="btn btn-info btn-sm" onclick="viewRegList(${a.id}, '${a.name}')">查看报名名单</button>
+          <button class="btn btn-info btn-sm" onclick="viewActivitySummary(${a.id}, '${a.name}')">飞行汇总</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteActivity(${a.id})">删除</button>
+        </div>
+      </div>`;
+    }).join('');
+  })();
+}
+async function addActivity() {
+  const name = document.getElementById('act-name').value.trim();
+  const activity_date = document.getElementById('act-date').value;
+  const venue = document.getElementById('act-venue').value.trim();
+  const activity_type = document.getElementById('act-type').value;
+  const max_participants = parseInt(document.getElementById('act-max').value);
+  if (!name) return toast('请输入活动名称', 'error');
+  if (!activity_date) return toast('请选择日期', 'error');
+  if (!venue) return toast('请输入场地', 'error');
+  if (!max_participants || max_participants <= 0) return toast('最大参与人数必须是正整数', 'error');
+  const r = await fetchJSON(API + '/activities', { method: 'POST', body: JSON.stringify({ name, activity_date, venue, activity_type, max_participants }) });
+  if (r.ok) {
+    toast('活动创建成功');
+    ['act-name', 'act-date', 'act-venue', 'act-max'].forEach(id => document.getElementById(id).value = '');
+    loadActivities(); loadRegisterSelects(); loadFlightSelects(); loadStats();
+  } else toast(r.error, 'error');
+}
+async function deleteActivity(id) {
+  if (!confirm('确认删除该活动？所有报名和飞行记录也会被级联删除！')) return;
+  const r = await fetchJSON(API + `/activities?id=${id}`, { method: 'DELETE' });
+  if (r.ok) { toast('删除成功'); loadActivities(); loadRegistrations(); loadFlights(); loadRegisterSelects(); loadFlightSelects(); loadStats(); }
+  else toast(r.error, 'error');
+}
+function openStatusModal(id, name, currentStatus) {
+  currentStatusId = id;
+  document.getElementById('status-act-name').value = name;
+  document.getElementById('status-act-status').value = currentStatus;
+  document.getElementById('status-modal').classList.add('active');
+}
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+async function confirmStatus() {
+  if (!currentStatusId) return;
+  const status = document.getElementById('status-act-status').value;
+  const r = await fetchJSON(API + '/activities/status', { method: 'PUT', body: JSON.stringify({ id: currentStatusId, status }) });
+  if (r.ok) { toast('状态修改成功'); closeModal('status-modal'); loadActivities(); loadRegisterSelects(); loadFlightSelects(); }
+  else toast(r.error, 'error');
+}
+async function viewRegList(id, name) {
+  await loadRegistrations();
+  const list = allRegistrations.filter(r => r.activity_id === id);
+  if (!list.length) { toast('该活动暂无报名记录', 'error'); return; }
+  const html = list.map((r, i) => `<div style="padding:8px 0;border-bottom:1px solid #eee;font-size:14px;">${i + 1}. <b>${r.member_name}</b> (${r.member_phone}) — ${r.registered_at}</div>`).join('');
+  const modal = document.createElement('div');
+  modal.className = 'modal-backdrop active';
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  modal.innerHTML = `<div class="modal" style="max-width:560px;"><h3>报名名单：${name}</h3><div style="max-height:400px;overflow-y:auto;">${html}</div><div class="modal-actions"><button class="btn btn-gray" onclick="this.closest('.modal-backdrop').remove()">关闭</button></div></div>`;
+  document.body.appendChild(modal);
+}
+async function viewActivitySummary(id, name) {
+  const r = await fetchJSON(API + `/activity/summary?activity_id=${id}`);
+  if (!r.ok) return toast(r.error, 'error');
+  const d = r.data;
+  const s = d.total_records > 0 ? `
+    <div class="summary-item"><span class="summary-item-label">总记录数</span><span class="summary-item-value">${d.total_records} 条</span></div>
+    <div class="summary-item"><span class="summary-item-label">平均高度</span><span class="summary-item-value">${d.avg_height} 米</span></div>
+    <div class="summary-item"><span class="summary-item-label">最高纪录</span><span class="summary-item-value">🏆 ${d.max_height_record} 米</span></div>
+    <div class="summary-item"><span class="summary-item-label">平均时长</span><span class="summary-item-value">${d.avg_duration} 分钟</span></div>
+    <div class="summary-item"><span class="summary-item-label">总飞行时长</span><span class="summary-item-value">${d.total_duration} 分钟</span></div>
+  ` : '<div style="text-align:center;color:#999;padding:20px;">暂无飞行记录</div>';
+  const modal = document.createElement('div');
+  modal.className = 'modal-backdrop active';
+  modal.onclick = (e) => { if (e.target === modal) modal.remove(); };
+  modal.innerHTML = `<div class="modal" style="max-width:440px;"><h3>飞行汇总：${name}</h3><div class="summary-box">${s}</div><div class="modal-actions"><button class="btn btn-gray" onclick="this.closest('.modal-backdrop').remove()">关闭</button></div></div>`;
+  document.body.appendChild(modal);
+}
+
+/* 活动报名 */
+async function loadRegistrations() {
+  const r = await fetchJSON(API + '/registrations');
+  if (r.ok) { allRegistrations = r.data; }
+}
+async function loadRegisterSelects() {
+  await loadActivities();
+  await loadRegistrations();
+  const sel = document.getElementById('reg-activity');
+  const openActs = allActivities.filter(a => a.status === '报名中');
+  sel.innerHTML = openActs.length ? openActs.map(a => `<option value="${a.id}">${a.name} (${a.activity_date})</option>`).join('') : '<option value="">（暂无报名中的活动）</option>';
+  renderRegistrations();
+}
+function renderRegistrations() {
+  const wrap = document.getElementById('registrations-wrap');
+  const list = allRegistrations;
+  if (!list.length) { wrap.innerHTML = '<div class="empty">暂无报名记录</div>'; return; }
+  wrap.innerHTML = `<table>
+    <thead><tr><th>ID</th><th>活动</th><th>会员</th><th>手机</th><th>报名时间</th></tr></thead>
+    <tbody>${list.map(r => `
+      <tr>
+        <td>#${r.id}</td>
+        <td><b>${r.activity_name}</b></td>
+        <td>${r.member_name}</td>
+        <td>${r.member_phone}</td>
+        <td>${r.registered_at}</td>
+      </tr>`).join('')}
+    </tbody></table>`;
+}
+async function doRegister() {
+  const activity_id = parseInt(document.getElementById('reg-activity').value);
+  const member_name = document.getElementById('reg-name').value.trim();
+  const member_phone = document.getElementById('reg-phone').value.trim();
+  if (!activity_id) return toast('暂无可报名的活动', 'error');
+  if (!member_name || !member_phone) return toast('请填写会员姓名和手机', 'error');
+  const r = await fetchJSON(API + '/register', { method: 'POST', body: JSON.stringify({ activity_id, member_name, member_phone }) });
+  if (r.ok) {
+    toast('🎉 报名成功！');
+    document.getElementById('reg-name').value = '';
+    document.getElementById('reg-phone').value = '';
+    loadRegisterSelects(); loadActivities();
+  } else toast(r.error, 'error');
+}
+
+/* 飞行记录 */
+async function loadFlights() {
+  const r = await fetchJSON(API + '/flight_records');
+  if (r.ok) { allFlights = r.data; renderFlights(); }
+}
+async function loadFlightSelects() {
+  await loadActivities();
+  await loadKites();
+  await loadFlights();
+  const sel = document.getElementById('fr-activity');
+  sel.innerHTML = allActivities.length ? allActivities.map(a => `<option value="${a.id}">${a.name} (${a.activity_date})</option>`).join('') : '<option value="">（暂无活动）</option>';
+  refreshKiteSelect();
+}
+function refreshKiteSelect() {
+  const sel = document.getElementById('fr-kite');
+  const memberName = document.getElementById('fr-member-name').value.trim();
+  const memberPhone = document.getElementById('fr-member-phone').value.trim();
+  let kites = allKites;
+  if (memberName || memberPhone) {
+    kites = allKites.filter(k =>
+      (!memberName || k.member_name === memberName) &&
+      (!memberPhone || k.member_phone === memberPhone)
+    );
+  }
+  sel.innerHTML = kites.length ? kites.map(k => `<option value="${k.id}">${k.name} - ${k.member_name} (翼展${k.wingspan}cm)</option>`).join('') : '<option value="">（请先录入符合条件的风筝档案）</option>';
+}
+function renderFlights() {
+  const wrap = document.getElementById('flights-wrap');
+  if (!allFlights.length) { wrap.innerHTML = '<div class="empty">暂无飞行记录</div>'; return; }
+  wrap.innerHTML = `<table>
+    <thead><tr><th>ID</th><th>活动</th><th>会员</th><th>风筝</th><th>最高高度</th><th>飞行时长</th><th>录入时间</th></tr></thead>
+    <tbody>${allFlights.map(f => `
+      <tr>
+        <td>#${f.id}</td>
+        <td><b>${f.activity_name}</b></td>
+        <td>${f.member_name} (${f.member_phone})</td>
+        <td>${f.kite_name}</td>
+        <td style="color:#C0392B;font-weight:600;">${f.max_height} 米</td>
+        <td>${f.flight_duration} 分钟</td>
+        <td style="font-size:12px;color:#888;">${f.recorded_at}</td>
+      </tr>`).join('')}
+    </tbody></table>`;
+}
+async function addFlightRecord() {
+  const activity_id = parseInt(document.getElementById('fr-activity').value);
+  const member_name = document.getElementById('fr-member-name').value.trim();
+  const member_phone = document.getElementById('fr-member-phone').value.trim();
+  const kite_id = parseInt(document.getElementById('fr-kite').value);
+  const max_height = parseInt(document.getElementById('fr-height').value);
+  const flight_duration = parseInt(document.getElementById('fr-duration').value);
+  if (!activity_id) return toast('请选择活动', 'error');
+  if (!member_name || !member_phone) return toast('请填写会员信息', 'error');
+  if (!kite_id) return toast('请选择可用风筝', 'error');
+  if (!max_height || max_height <= 0) return toast('最高高度必须是正整数', 'error');
+  if (!flight_duration || flight_duration <= 0) return toast('飞行时长必须是正整数', 'error');
+  const r = await fetchJSON(API + '/flight_records', { method: 'POST', body: JSON.stringify({ activity_id, member_name, member_phone, kite_id, max_height, flight_duration }) });
+  if (r.ok) {
+    toast('✈️ 飞行记录已录入');
+    ['fr-member-name', 'fr-member-phone', 'fr-height', 'fr-duration'].forEach(id => document.getElementById(id).value = '');
+    refreshKiteSelect();
+    loadFlights(); loadStats();
+  } else toast(r.error, 'error');
+}
+
+/* 数据统计 */
+async function loadStats() {
+  await loadActivities();
+  await loadKites();
+  await loadRegistrations();
+  await loadFlights();
+  const sel = document.getElementById('summary-activity');
+  sel.innerHTML = allActivities.length ? allActivities.map(a => `<option value="${a.id}">${a.name} (${a.activity_date})</option>`).join('') : '<option value="">（暂无活动）</option>';
+
+  document.getElementById('overview-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-label">风筝档案总数</div><div class="stat-value">${allKites.length}<span class="stat-unit">只</span></div></div>
+    <div class="stat-card blue"><div class="stat-label">活动总数</div><div class="stat-value">${allActivities.length}<span class="stat-unit">场</span></div></div>
+    <div class="stat-card orange"><div class="stat-label">报名总人次</div><div class="stat-value">${allRegistrations.length}<span class="stat-unit">次</span></div></div>
+    <div class="stat-card purple"><div class="stat-label">飞行记录总数</div><div class="stat-value">${allFlights.length}<span class="stat-unit">条</span></div></div>
+    <div class="stat-card red"><div class="stat-label">历史最高飞行纪录</div><div class="stat-value">${allFlights.length ? Math.max(...allFlights.map(f => f.max_height)) : 0}<span class="stat-unit">米</span></div></div>
+  `;
+
+  const monthly = await fetchJSON(API + '/stats/monthly_types');
+  const barsWrap = document.getElementById('monthly-bars');
+  if (monthly.ok) {
+    const d = monthly.data;
+    const max = Math.max(1, ...Object.values(d));
+    const colors = { '休闲放飞': '#4A7C59', '比赛': '#C0392B', '表演': '#8E44AD', '亲子体验': '#E67E22' };
+    barsWrap.innerHTML = Object.entries(d).map(([k, v]) => `
+      <div class="bar-row">
+        <div class="bar-label">${k}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${(v / max) * 100}%;background:linear-gradient(90deg,${colors[k]},#${parseInt(colors[k].slice(1),16)+0x444444});">${v} 场</div></div>
+      </div>`).join('');
+  }
+  showSummary();
+}
+async function showSummary() {
+  const sel = document.getElementById('summary-activity');
+  const id = sel.value;
+  const wrap = document.getElementById('summary-result');
+  if (!id) { wrap.innerHTML = ''; return; }
+  const r = await fetchJSON(API + `/activity/summary?activity_id=${id}`);
+  if (!r.ok) return;
+  const d = r.data;
+  const activityName = (allActivities.find(a => a.id == id) || {}).name || '';
+  if (d.total_records === 0) {
+    wrap.innerHTML = `<div class="summary-box"><div style="text-align:center;color:#999;">活动「${activityName}」暂无飞行记录</div></div>`;
+    return;
+  }
+  wrap.innerHTML = `<div class="summary-box">
+    <div style="color:#B7950B;font-weight:600;margin-bottom:10px;font-size:15px;">📊 ${activityName} - 飞行汇总</div>
+    <div class="summary-item"><span class="summary-item-label">总记录数</span><span class="summary-item-value">${d.total_records} 条</span></div>
+    <div class="summary-item"><span class="summary-item-label">平均高度</span><span class="summary-item-value">${d.avg_height} 米</span></div>
+    <div class="summary-item"><span class="summary-item-label">🏆 最高纪录</span><span class="summary-item-value" style="color:#C0392B;font-size:18px;">${d.max_height_record} 米</span></div>
+    <div class="summary-item"><span class="summary-item-label">平均时长</span><span class="summary-item-value">${d.avg_duration} 分钟</span></div>
+    <div class="summary-item"><span class="summary-item-label">累计飞行</span><span class="summary-item-value">${d.total_duration} 分钟</span></div>
+  </div>`;
+}
+
+/* 初始化 */
+(async function init() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('act-date').value = today;
+  await loadKites();
+  await loadActivities();
+  await loadRegistrations();
+  await loadFlights();
+  await loadRegisterSelects();
+  await loadFlightSelects();
+})();
+</script>
+</body>
+</html>
